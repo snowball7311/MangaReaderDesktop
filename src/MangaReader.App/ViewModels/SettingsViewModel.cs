@@ -19,6 +19,8 @@ public sealed partial class SettingsViewModel : ObservableObject
     private readonly IProfileRegistryRepository _profileRegistry;
     private readonly IDatabaseEncryptionProvider _encryptionProvider;
     private readonly GoogleDriveSyncCoordinator _syncCoordinator;
+    private readonly AppUpdateService _updateService;
+    private AppUpdateInfo? _pendingUpdate;
     private bool _loading;
 
     /// <summary>0 = Seguir sistema, 1 = Claro, 2 = Oscuro.</summary>
@@ -85,6 +87,26 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial string SyncStatusText { get; set; } = string.Empty;
 
+    public string AppVersionText => $"Versión instalada: v{AppUpdateService.CurrentVersionString}";
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsNotCheckingUpdate))]
+    public partial bool IsCheckingUpdate { get; set; }
+
+    public bool IsNotCheckingUpdate => !IsCheckingUpdate;
+
+    [ObservableProperty]
+    public partial bool IsUpdateAvailable { get; set; }
+
+    [ObservableProperty]
+    public partial double UpdateDownloadProgress { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsDownloadingUpdate { get; set; }
+
+    [ObservableProperty]
+    public partial string UpdateStatusText { get; set; } = "Comprobá si hay una nueva versión en GitHub.";
+
     public SettingsViewModel(
         IPreferencesRepository preferences,
         ThemeService themeService,
@@ -93,7 +115,8 @@ public sealed partial class SettingsViewModel : ObservableObject
         AuthService authService,
         IProfileRegistryRepository profileRegistry,
         IDatabaseEncryptionProvider encryptionProvider,
-        GoogleDriveSyncCoordinator syncCoordinator)
+        GoogleDriveSyncCoordinator syncCoordinator,
+        AppUpdateService updateService)
     {
         _preferences = preferences;
         _themeService = themeService;
@@ -103,8 +126,67 @@ public sealed partial class SettingsViewModel : ObservableObject
         _profileRegistry = profileRegistry;
         _encryptionProvider = encryptionProvider;
         _syncCoordinator = syncCoordinator;
+        _updateService = updateService;
         ManagedLibraryPath = appPaths.DefaultManagedLibraryDirectory;
         PrivacyNoticeText = encryptionProvider.Description;
+    }
+
+    public async Task CheckForUpdatesAsync()
+    {
+        IsCheckingUpdate = true;
+        IsUpdateAvailable = false;
+        _pendingUpdate = null;
+        UpdateStatusText = "Buscando actualizaciones en GitHub...";
+        try
+        {
+            var (info, error) = await _updateService.CheckForUpdatesAsync();
+            if (info is null)
+            {
+                UpdateStatusText = error ?? "No se pudo comprobar actualizaciones.";
+                return;
+            }
+
+            if (info.IsUpdateAvailable)
+            {
+                _pendingUpdate = info;
+                IsUpdateAvailable = true;
+                UpdateStatusText = $"¡Nueva versión disponible: {info.TagName}!";
+            }
+            else
+            {
+                UpdateStatusText = $"Ya tenés la última versión (v{AppUpdateService.CurrentVersionString}).";
+            }
+        }
+        finally
+        {
+            IsCheckingUpdate = false;
+        }
+    }
+
+    public async Task<(bool InstalledStarted, string? Error)> InstallPendingUpdateAsync()
+    {
+        if (_pendingUpdate is null) return (false, "No hay actualización pendiente.");
+
+        IsDownloadingUpdate = true;
+        UpdateDownloadProgress = 0;
+        UpdateStatusText = $"Descargando {_pendingUpdate.TagName}...";
+        try
+        {
+            var progress = new Progress<double>(p => UpdateDownloadProgress = p);
+            var (ok, error) = await _updateService.DownloadAndRunInstallerAsync(_pendingUpdate, progress);
+            if (ok)
+            {
+                UpdateStatusText = "Iniciando instalador...";
+                return (true, null);
+            }
+
+            UpdateStatusText = error ?? "No se pudo actualizar.";
+            return (false, error);
+        }
+        finally
+        {
+            IsDownloadingUpdate = false;
+        }
     }
 
     public async Task LoadAsync()

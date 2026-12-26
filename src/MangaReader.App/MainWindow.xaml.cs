@@ -15,6 +15,8 @@ public sealed partial class MainWindow : Window
 {
     public MainViewModel ViewModel { get; }
     private readonly ReadingActivityMonitor _activityMonitor;
+    private readonly AppUpdateService _updateService;
+    private bool _startupUpdateCheckDone;
     private Type _lastLibraryPageType = typeof(HomePage);
 
     public bool IsFullScreen => AppWindow.Presenter.Kind == AppWindowPresenterKind.FullScreen;
@@ -24,6 +26,7 @@ public sealed partial class MainWindow : Window
     {
         ViewModel = viewModel;
         _activityMonitor = App.Current.Services.GetRequiredService<ReadingActivityMonitor>();
+        _updateService = App.Current.Services.GetRequiredService<AppUpdateService>();
         InitializeComponent();
 
         string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
@@ -46,6 +49,7 @@ public sealed partial class MainWindow : Window
         ContentFrame.Navigated += ContentFrame_Navigated;
         Activated += MainWindow_Activated;
         Closed += MainWindow_Closed;
+        RootGrid.Loaded += RootGrid_Loaded;
 
         if (RootNav.MenuItems.Count > 0)
         {
@@ -101,6 +105,67 @@ public sealed partial class MainWindow : Window
     private void MainWindow_Activated(object sender, WindowActivatedEventArgs args)
     {
         _activityMonitor.SetWindowFocus(args.WindowActivationState != WindowActivationState.Deactivated);
+    }
+
+    private async void RootGrid_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (_startupUpdateCheckDone) return;
+        _startupUpdateCheckDone = true;
+
+        var (info, _) = await _updateService.CheckForUpdatesAsync();
+        if (info is null || !info.IsUpdateAvailable) return;
+
+        DispatcherQueue.TryEnqueue(async () => await ShowUpdatePopupAsync(info));
+    }
+
+    private async Task ShowUpdatePopupAsync(AppUpdateInfo info)
+    {
+        try
+        {
+            string notes = info.ReleaseNotes.Length > 400
+                ? info.ReleaseNotes[..400] + "..."
+                : info.ReleaseNotes;
+
+            var dialog = new ContentDialog
+            {
+                Title = $"Nueva versión disponible: {info.TagName}",
+                Content = $"Versión instalada: v{AppUpdateService.CurrentVersionString}\nNueva versión: {info.TagName}\n\n{notes}",
+                PrimaryButtonText = info.DownloadUrl is not null ? "Actualizar ahora" : "Abrir en GitHub",
+                CloseButtonText = "Más tarde",
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = RootGrid.XamlRoot
+            };
+
+            var result = await dialog.ShowAsync();
+            if (result != ContentDialogResult.Primary) return;
+
+            if (info.DownloadUrl is not null)
+            {
+                var (ok, error) = await _updateService.DownloadAndRunInstallerAsync(info);
+                if (ok)
+                {
+                    Application.Current.Exit();
+                }
+                else if (!string.IsNullOrWhiteSpace(error))
+                {
+                    var errDialog = new ContentDialog
+                    {
+                        Title = "Error al actualizar",
+                        Content = error,
+                        CloseButtonText = "Entendido",
+                        XamlRoot = RootGrid.XamlRoot
+                    };
+                    await errDialog.ShowAsync();
+                }
+            }
+            else
+            {
+                await Windows.System.Launcher.LaunchUriAsync(new Uri(info.HtmlUrl));
+            }
+        }
+        catch
+        {
+        }
     }
 
     private void RootNav_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)

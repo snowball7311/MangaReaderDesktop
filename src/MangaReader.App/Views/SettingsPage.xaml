@@ -129,6 +129,28 @@
                     <Button Content="Elegir otra carpeta..." Click="ChangeLibraryFolderButton_Click" />
                 </StackPanel>
             </Border>
+
+            <!-- Actualizaciones desde GitHub -->
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Actualizaciones (GitHub)" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.AppVersionText}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.UpdateStatusText, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.85" TextWrapping="Wrap" />
+                    <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind ViewModel.UpdateDownloadProgress, Mode=OneWay}" Visibility="{x:Bind ViewModel.IsDownloadingUpdate, Mode=OneWay, Converter={StaticResource BoolToVis}}" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button
+                            Content="Buscar actualizaciones"
+                            IsEnabled="{x:Bind ViewModel.IsNotCheckingUpdate, Mode=OneWay}"
+                            Click="CheckUpdatesButton_Click" />
+                        <Button
+                            Content="Descargar e instalar"
+                            Style="{ThemeResource AccentButtonStyle}"
+                            Visibility="{x:Bind ViewModel.IsUpdateAvailable, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                            Click="InstallUpdateButton_Click" />
+                        <ProgressRing IsActive="{x:Bind ViewModel.IsCheckingUpdate, Mode=OneWay}" Width="20" Height="20" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

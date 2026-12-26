@@ -69,6 +69,7 @@ public partial class App : Application
         services.AddSingleton<IDocumentReaderFactory, DocumentReaderFactory>();
         services.AddSingleton<LibraryImportService>();
         services.AddSingleton<ThemeService>();
+        services.AddSingleton<AppUpdateService>();
 
         services.AddSingleton<MainViewModel>();
         services.AddTransient<HomeViewModel>();

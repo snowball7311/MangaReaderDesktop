@@ -88,4 +88,29 @@ public sealed partial class SettingsPage : Page
             await ViewModel.SetManagedLibraryPathAsync(folder.Path);
         }
     }
+
+    private async void CheckUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        await ViewModel.CheckForUpdatesAsync();
+    }
+
+    private async void InstallUpdateButton_Click(object sender, RoutedEventArgs e)
+    {
+        var (started, error) = await ViewModel.InstallPendingUpdateAsync();
+        if (started)
+        {
+            Application.Current.Exit();
+        }
+        else if (!string.IsNullOrWhiteSpace(error))
+        {
+            var dialog = new ContentDialog
+            {
+                Title = "No se pudo actualizar",
+                Content = error,
+                CloseButtonText = "Entendido",
+                XamlRoot = XamlRoot
+            };
+            await dialog.ShowAsync();
+        }
+    }
 }
