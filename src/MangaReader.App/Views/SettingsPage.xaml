@@ -1,0 +1,134 @@
+<Page
+    x:Class="MangaReader.App.Views.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:converters="using:MangaReader.App.Converters">
+
+    <Page.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVis" />
+        <converters:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True" />
+    </Page.Resources>
+
+    <ScrollViewer Padding="32,24">
+        <StackPanel Spacing="18" MaxWidth="760" HorizontalAlignment="Left">
+            <TextBlock Text="Configuración" Style="{ThemeResource TitleLargeTextBlockStyle}" />
+
+            <!-- Sección centralizada de cuenta, perfil, autenticación con Google y privacidad -->
+            <Border
+                x:Name="AccountSection"
+                Padding="20"
+                CornerRadius="12"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Cuenta y perfil" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.ProviderStatusText, Mode=OneWay}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.ProfileEmail, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.75" />
+
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox
+                            x:Name="ProfileNameBox"
+                            Header="Nombre del perfil local"
+                            Width="280"
+                            Text="{x:Bind ViewModel.ProfileDisplayName, Mode=TwoWay}" />
+                        <Button Content="Guardar nombre" VerticalAlignment="Bottom" Click="SaveProfileNameButton_Click" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{x:Bind ViewModel.IsAuthenticated, Mode=OneWay, Converter={StaticResource InverseBoolToVis}}">
+                        <Button Content="Iniciar sesión con Google" Style="{ThemeResource AccentButtonStyle}" Click="SignInGoogleButton_Click" />
+                    </StackPanel>
+
+                    <Button
+                        Content="Cerrar sesión y volver a invitado"
+                        Visibility="{x:Bind ViewModel.IsAuthenticated, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                        Click="SignOutButton_Click" />
+
+                    <ProgressRing IsActive="{x:Bind ViewModel.IsAuthBusy, Mode=OneWay}" Width="22" Height="22" HorizontalAlignment="Left" />
+                    <TextBlock Text="{x:Bind ViewModel.AuthMessage, Mode=OneWay}" Style="{ThemeResource BodyTextBlockStyle}" TextWrapping="Wrap" Opacity="0.9" />
+
+                    <Border Padding="12" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Privacidad y seguridad local" Style="{ThemeResource CaptionTextBlockStyle}" FontWeight="SemiBold" />
+                            <TextBlock Text="{x:Bind ViewModel.PrivacyNoticeText, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" TextWrapping="Wrap" Opacity="0.8" />
+                            <TextBlock
+                                Text="En modo invitado todo queda local. Al iniciar sesión con Google, tus estadísticas, progreso e historial se sincronizan con iOS mediante Google Drive (appDataFolder)."
+                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                TextWrapping="Wrap"
+                                Opacity="0.75" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Sincronización real en la nube con iOS -->
+            <Border
+                Padding="20"
+                CornerRadius="12"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel Spacing="10">
+                    <TextBlock Text="Sincronización con iOS (Google Drive)" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.LastSyncText, Mode=OneWay}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.SyncStatusText, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.8" TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <Button
+                            Content="Sincronizar ahora"
+                            Style="{ThemeResource AccentButtonStyle}"
+                            Visibility="{x:Bind ViewModel.IsGoogleAuthenticated, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                            IsEnabled="{x:Bind ViewModel.IsNotSyncing, Mode=OneWay}"
+                            Click="SyncNowButton_Click" />
+                        <ProgressRing IsActive="{x:Bind ViewModel.IsSyncing, Mode=OneWay}" Width="20" Height="20" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Apariencia y confort visual" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <ComboBox
+                        Header="Tema de la aplicación (transición Fade suave)"
+                        Width="280"
+                        SelectedIndex="{x:Bind ViewModel.SelectedThemeIndex, Mode=TwoWay}">
+                        <ComboBoxItem Content="Seguir configuración del sistema" />
+                        <ComboBoxItem Content="Claro" />
+                        <ComboBoxItem Content="Oscuro" />
+                    </ComboBox>
+                    <ToggleSwitch Header="Filtro cálido en el lector (se desactiva automáticamente al salir)" IsOn="{x:Bind ViewModel.WarmFilterEnabled, Mode=TwoWay}" OnContent="Activado" OffContent="Desactivado" />
+                    <Slider
+                        Header="Intensidad del filtro cálido (%)"
+                        Minimum="0"
+                        Maximum="100"
+                        StepFrequency="5"
+                        Value="{x:Bind ViewModel.WarmFilterIntensity, Mode=TwoWay}"
+                        IsEnabled="{x:Bind ViewModel.WarmFilterEnabled, Mode=OneWay}" />
+                    <Slider
+                        Header="Duración del Fade del filtro cálido (ms)"
+                        Minimum="0"
+                        Maximum="1000"
+                        StepFrequency="50"
+                        Value="{x:Bind ViewModel.WarmFilterFadeMs, Mode=TwoWay}" />
+                </StackPanel>
+            </Border>
+
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Preferencias de lectura" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <ToggleSwitch Header="Dirección de lectura predeterminada" IsOn="{x:Bind ViewModel.IsRightToLeftDefault, Mode=TwoWay}" OnContent="Derecha a izquierda (Manga)" OffContent="Izquierda a derecha (Cómic)" />
+                    <ToggleSwitch Header="Disposición predeterminada" IsOn="{x:Bind ViewModel.IsDoublePageDefault, Mode=TwoWay}" OnContent="Doble página" OffContent="Página individual" />
+                    <ToggleSwitch Header="Animación de paso de página" IsOn="{x:Bind ViewModel.EnablePageTurnAnimation, Mode=TwoWay}" OnContent="Activada" OffContent="Desactivada" />
+                    <ToggleSwitch Header="Al llegar al final del tomo" IsOn="{x:Bind ViewModel.AutoOpenNextVolume, Mode=TwoWay}" OnContent="Abrir siguiente tomo automáticamente" OffContent="Mostrar confirmación" />
+                </StackPanel>
+            </Border>
+
+            <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                <StackPanel Spacing="12">
+                    <TextBlock Text="Biblioteca administrada (copia manual)" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                    <TextBlock Text="{x:Bind ViewModel.ManagedLibraryPath, Mode=OneWay}" Style="{ThemeResource BodyTextBlockStyle}" TextWrapping="Wrap" Opacity="0.8" />
+                    <Button Content="Elegir otra carpeta..." Click="ChangeLibraryFolderButton_Click" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

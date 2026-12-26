@@ -1,0 +1,13 @@
+{
+  "Microsoft": {
+    "ClientId": "TU_CLIENT_ID_MICROSOFT_GUID",
+    "Tenant": "consumers",
+    "AuthorizeEndpoint": "PEGAR_AUTHORIZE_ENDPOINT_V2_DE_ENTRA_ID",
+    "TokenEndpoint": "PEGAR_TOKEN_ENDPOINT_V2_DE_ENTRA_ID"
+  },
+  "Google": {
+    "ClientId": "TU_CLIENT_ID_GOOGLE_DESKTOP",
+    "AuthorizeEndpoint": "PEGAR_AUTHORIZE_ENDPOINT_DE_GOOGLE_CLOUD",
+    "TokenEndpoint": "PEGAR_TOKEN_ENDPOINT_DE_GOOGLE_CLOUD"
+  }
+}

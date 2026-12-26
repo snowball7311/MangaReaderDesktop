@@ -1,0 +1,120 @@
+<Page
+    x:Class="MangaReader.App.Views.HomePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:MangaReader.App.Controls"
+    xmlns:converters="using:MangaReader.App.Converters"
+    xmlns:vm="using:MangaReader.App.ViewModels">
+
+    <Page.Resources>
+        <converters:BoolToVisibilityConverter x:Key="BoolToVis" />
+        <converters:BoolToVisibilityConverter x:Key="InverseBoolToVis" Invert="True" />
+        <converters:PathToImageSourceConverter x:Key="PathToImage" />
+    </Page.Resources>
+
+    <ScrollViewer Padding="32,24">
+        <StackPanel Spacing="20">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock Text="Lecturas activas" Style="{ThemeResource TitleLargeTextBlockStyle}" />
+                    <TextBlock
+                        Text="Tus últimos cinco tomos en lectura (se agregan al llegar a la segunda página)."
+                        Style="{ThemeResource BodyTextBlockStyle}"
+                        Opacity="0.7" />
+                </StackPanel>
+                <controls:ProfileCornerControl Grid.Column="1" VerticalAlignment="Top" />
+            </Grid>
+
+            <Border
+                Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                CornerRadius="12"
+                Padding="32"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel Spacing="8" HorizontalAlignment="Center">
+                    <FontIcon Glyph="&#xE82D;" FontSize="36" Opacity="0.6" HorizontalAlignment="Center" />
+                    <TextBlock Text="Todavía no hay lecturas activas" Style="{ThemeResource SubtitleTextBlockStyle}" HorizontalAlignment="Center" />
+                    <TextBlock
+                        Text="Importá un archivo CBR, CBZ o PDF y avanzá hasta la segunda página para verlo aquí."
+                        Style="{ThemeResource BodyTextBlockStyle}"
+                        Opacity="0.7"
+                        HorizontalAlignment="Center" />
+                </StackPanel>
+            </Border>
+
+            <GridView
+                ItemsSource="{x:Bind ViewModel.ActiveReadings, Mode=OneWay}"
+                Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource InverseBoolToVis}}"
+                IsItemClickEnabled="True"
+                SelectionMode="None"
+                ItemClick="ActiveReadingsGrid_ItemClick">
+                <GridView.ItemContainerStyle>
+                    <Style TargetType="GridViewItem">
+                        <Setter Property="Margin" Value="0,0,16,16" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="CornerRadius" Value="12" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="GridViewItem">
+                                    <ContentPresenter
+                                        Content="{TemplateBinding Content}"
+                                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                                        CornerRadius="12"
+                                        HorizontalAlignment="Stretch"
+                                        VerticalAlignment="Stretch" />
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </GridView.ItemContainerStyle>
+                <GridView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:ActiveCardDisplay">
+                        <Border
+                            Width="196"
+                            Padding="12"
+                            CornerRadius="12"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                            <StackPanel Spacing="8">
+                                <Border
+                                    Height="256"
+                                    CornerRadius="8"
+                                    Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                                    <Grid>
+                                        <FontIcon Glyph="&#xE82D;" FontSize="36" Opacity="0.35" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                        <Image Source="{x:Bind CoverPath, Converter={StaticResource PathToImage}}" Stretch="UniformToFill" />
+                                    </Grid>
+                                </Border>
+                                <TextBlock
+                                    Text="{x:Bind ProgressText}"
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    FontWeight="SemiBold"
+                                    HorizontalAlignment="Center" />
+                                <TextBlock
+                                    Text="{x:Bind SeriesTitle}"
+                                    Style="{ThemeResource BodyStrongTextBlockStyle}"
+                                    TextTrimming="CharacterEllipsis"
+                                    MaxLines="1"
+                                    HorizontalAlignment="Center" />
+                                <TextBlock
+                                    Text="{x:Bind VolumeLabel}"
+                                    Style="{ThemeResource CaptionTextBlockStyle}"
+                                    Opacity="0.75"
+                                    HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </GridView.ItemTemplate>
+            </GridView>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
