@@ -16,6 +16,7 @@ public sealed partial class MainWindow : Window
     public MainViewModel ViewModel { get; }
     private readonly ReadingActivityMonitor _activityMonitor;
     private readonly AppUpdateService _updateService;
+    private readonly GoogleDriveSyncCoordinator _syncCoordinator;
     private bool _startupUpdateCheckDone;
     private Type _lastLibraryPageType = typeof(HomePage);
 
@@ -27,7 +28,9 @@ public sealed partial class MainWindow : Window
         ViewModel = viewModel;
         _activityMonitor = App.Current.Services.GetRequiredService<ReadingActivityMonitor>();
         _updateService = App.Current.Services.GetRequiredService<AppUpdateService>();
+        _syncCoordinator = App.Current.Services.GetRequiredService<GoogleDriveSyncCoordinator>();
         InitializeComponent();
+        _syncCoordinator.StartForegroundSyncLoop();
 
         string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "app.ico");
         if (File.Exists(iconPath))
@@ -226,10 +229,13 @@ public sealed partial class MainWindow : Window
         SetFullScreen(false);
         RootNav.IsPaneVisible = true;
         ContentFrame.Navigate(_lastLibraryPageType);
+        _syncCoordinator.MarkPendingSync();
+        _ = Task.Run(() => _syncCoordinator.SyncNowAsync());
     }
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
     {
+        _syncCoordinator.StopForegroundSyncLoop();
         _activityMonitor.StopAsync(ReadingSessionEndReason.Closed).GetAwaiter().GetResult();
         if (ContentFrame.Content is ReaderPage readerPage)
         {

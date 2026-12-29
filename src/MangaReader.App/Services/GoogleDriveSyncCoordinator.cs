@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net.Http.Headers;
+using System.Net.NetworkInformation;
 using System.Text.Json;
 using MangaReader.Auth.Configuration;
 using MangaReader.Auth.Sync;
@@ -22,6 +23,8 @@ public sealed class GoogleDriveSyncCoordinator
     private readonly ITokenStore _tokenStore;
     private readonly ProfileConnectionAccessor _connectionAccessor;
     private readonly SemaphoreSlim _syncLock = new(1, 1);
+    private readonly string _pendingFlagPath;
+    private CancellationTokenSource? _syncLoopCts;
 
     public bool IsSyncing { get; private set; }
     public bool HasPendingSync { get; private set; }
@@ -42,6 +45,58 @@ public sealed class GoogleDriveSyncCoordinator
         _profileRegistry = profileRegistry;
         _tokenStore = tokenStore;
         _connectionAccessor = connectionAccessor;
+        _pendingFlagPath = Path.Combine(paths.AppDataRoot, "sync_pending.flag");
+        HasPendingSync = File.Exists(_pendingFlagPath);
+    }
+
+    public void MarkPendingSync()
+    {
+        HasPendingSync = true;
+        try { File.WriteAllText(_pendingFlagPath, DateTimeOffset.UtcNow.ToString("O")); } catch { }
+        SyncStateChanged?.Invoke();
+    }
+
+    private void ClearPendingSync()
+    {
+        HasPendingSync = false;
+        try { if (File.Exists(_pendingFlagPath)) File.Delete(_pendingFlagPath); } catch { }
+    }
+
+    public void StartForegroundSyncLoop()
+    {
+        if (_syncLoopCts is not null) return;
+        _syncLoopCts = new CancellationTokenSource();
+        var token = _syncLoopCts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(20));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token).ConfigureAwait(false))
+                {
+                    if (_profileContext.ActiveProfile.Provider != GoogleProvider) continue;
+                    if (!HasPendingSync || IsSyncing) continue;
+                    if (!NetworkInterface.GetIsNetworkAvailable())
+                    {
+                        LastStatusMessage = "Sin conexión: cambios guardados localmente en cola.";
+                        SyncStateChanged?.Invoke();
+                        continue;
+                    }
+                    await SyncNowAsync(token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, token);
+    }
+
+    public void StopForegroundSyncLoop()
+    {
+        if (_syncLoopCts is null) return;
+        try { _syncLoopCts.Cancel(); _syncLoopCts.Dispose(); } catch { }
+        _syncLoopCts = null;
     }
 
     public async Task<(bool Succeeded, string Message)> SyncNowAsync(CancellationToken cancellationToken = default)
@@ -50,6 +105,14 @@ public sealed class GoogleDriveSyncCoordinator
         if (profile.Provider != GoogleProvider)
         {
             return (false, "Iniciá sesión con Google para sincronizar.");
+        }
+
+        if (!NetworkInterface.GetIsNetworkAvailable())
+        {
+            MarkPendingSync();
+            LastStatusMessage = "Sin conexión: cambios guardados localmente para sincronizar luego.";
+            SyncStateChanged?.Invoke();
+            return (false, LastStatusMessage);
         }
 
         if (!await _syncLock.WaitAsync(0, cancellationToken).ConfigureAwait(false))
@@ -77,13 +140,13 @@ public sealed class GoogleDriveSyncCoordinator
             await ApplyMergedSnapshotAsync(merged, cancellationToken).ConfigureAwait(false);
 
             LastSyncUtc = DateTimeOffset.UtcNow;
-            HasPendingSync = false;
+            ClearPendingSync();
             LastStatusMessage = "Sincronizado con Google Drive.";
             return (true, LastStatusMessage);
         }
         catch (Exception ex)
         {
-            HasPendingSync = true;
+            MarkPendingSync();
             LastStatusMessage = $"Sin conexión o error al sincronizar: {ex.Message}";
             return (false, LastStatusMessage);
         }

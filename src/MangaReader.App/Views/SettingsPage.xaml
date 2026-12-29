@@ -96,19 +96,20 @@
                         <ComboBoxItem Content="Oscuro" />
                     </ComboBox>
                     <ToggleSwitch Header="Filtro cálido en el lector (se desactiva automáticamente al salir)" IsOn="{x:Bind ViewModel.WarmFilterEnabled, Mode=TwoWay}" OnContent="Activado" OffContent="Desactivado" />
-                    <Slider
-                        Header="Intensidad del filtro cálido (%)"
-                        Minimum="0"
-                        Maximum="100"
-                        StepFrequency="5"
-                        Value="{x:Bind ViewModel.WarmFilterIntensity, Mode=TwoWay}"
-                        IsEnabled="{x:Bind ViewModel.WarmFilterEnabled, Mode=OneWay}" />
-                    <Slider
-                        Header="Duración del Fade del filtro cálido (ms)"
-                        Minimum="0"
-                        Maximum="1000"
-                        StepFrequency="50"
-                        Value="{x:Bind ViewModel.WarmFilterFadeMs, Mode=TwoWay}" />
+                    <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.WarmFilterEnabled, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                        <Slider
+                            Header="Intensidad del filtro cálido (%)"
+                            Minimum="0"
+                            Maximum="100"
+                            StepFrequency="5"
+                            Value="{x:Bind ViewModel.WarmFilterIntensity, Mode=TwoWay}" />
+                        <Slider
+                            Header="Duración del Fade del filtro cálido (ms)"
+                            Minimum="0"
+                            Maximum="1000"
+                            StepFrequency="50"
+                            Value="{x:Bind ViewModel.WarmFilterFadeMs, Mode=TwoWay}" />
+                    </StackPanel>
                 </StackPanel>
             </Border>
 

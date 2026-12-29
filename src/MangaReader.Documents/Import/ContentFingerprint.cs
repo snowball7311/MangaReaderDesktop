@@ -119,7 +119,7 @@ public static class ContentFingerprint
         int compared = 0;
         for (int i = 0; i < a.Count; i++)
         {
-            if (!TryParseHex64(a[i], out ulong ha) || !TryParseHex64(b[i], out ulong hb))
+            if (!TryParseHex64(a[i], out ulong ha) || !TryParseHex64(b[i], out ulong hb) || ha == 0 || hb == 0)
                 continue;
 
             compared++;

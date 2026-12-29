@@ -1,4 +1,5 @@
 param(
+    [string]$Version = "1.0.0",
     [string]$Configuration = "Release",
     [string]$Runtime = "win-x64",
     [switch]$CreateZip
@@ -9,7 +10,7 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 $ProjectPath = Join-Path $RepoRoot "src\MangaReader.App\MangaReader.App.csproj"
 $OutputDir = Join-Path $RepoRoot "dist\MangaReader-portable-$Runtime"
 
-Write-Host "Publicando MangaReader ($Configuration, $Runtime, self-contained unpackaged)..." -ForegroundColor Cyan
+Write-Host "Publicando MangaReader v$Version ($Configuration, $Runtime, self-contained unpackaged)..." -ForegroundColor Cyan
 
 if (Test-Path $OutputDir) {
     Remove-Item -Path $OutputDir -Recurse -Force
@@ -24,6 +25,9 @@ dotnet publish $ProjectPath `
     -p:WindowsAppSDKSelfContained=true `
     -p:WindowsPackageType=None `
     -p:Platform=$Platform `
+    -p:Version=$Version `
+    -p:AssemblyVersion="$Version.0" `
+    -p:FileVersion="$Version.0" `
     -o $OutputDir
 
 if ($LASTEXITCODE -ne 0) {

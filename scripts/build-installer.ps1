@@ -10,7 +10,7 @@ $PublishScript = Join-Path $PSScriptRoot "publish-portable.ps1"
 $IssPath = Join-Path $RepoRoot "installer\MangaReader.iss"
 
 Write-Host "=== 1/2 Publicando MangaReader v$Version ($Runtime) ===" -ForegroundColor Cyan
-& $PublishScript -Configuration $Configuration -Runtime $Runtime
+& $PublishScript -Version $Version -Configuration $Configuration -Runtime $Runtime
 
 Write-Host "=== 2/2 Compilando instalador Setup con Inno Setup 6 ===" -ForegroundColor Cyan
 $IsccCandidates = @(

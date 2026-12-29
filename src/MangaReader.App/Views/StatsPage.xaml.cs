@@ -42,6 +42,24 @@ public sealed partial class StatsPage : Page
         await ViewModel.SyncAndLoadAsync();
     }
 
+    private async void VolumeStat_ItemClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is not StatVolumeAggregate item) return;
+
+        var lines = item.Sessions
+            .Select(s => $"{s.StartedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm}  —  {StatsViewModel.FormatDuration(s.ActiveSeconds)}")
+            .ToList();
+
+        var dialog = new ContentDialog
+        {
+            Title = $"{item.SeriesTitle} · {item.VolumeLabel}",
+            Content = $"Total en el período: {item.DurationText}\nSesiones ({item.Sessions.Count}):\n\n" + string.Join("\n", lines),
+            CloseButtonText = "Cerrar",
+            XamlRoot = XamlRoot
+        };
+        await dialog.ShowAsync();
+    }
+
     private void OnActiveProfileChanged(UserProfile profile)
     {
         DispatcherQueue.TryEnqueue(async () => await ViewModel.LoadAsync());

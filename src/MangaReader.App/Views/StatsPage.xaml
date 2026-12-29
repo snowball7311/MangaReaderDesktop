@@ -11,117 +11,167 @@
     </Page.Resources>
 
     <ScrollViewer Padding="32,24">
-        <StackPanel Spacing="20" MaxWidth="920" HorizontalAlignment="Left">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0" Spacing="4">
-                    <TextBlock Text="Estadísticas de lectura" Style="{ThemeResource TitleLargeTextBlockStyle}" />
-                    <TextBlock Text="{x:Bind ViewModel.ProfileHeaderText, Mode=OneWay}" Style="{ThemeResource BodyTextBlockStyle}" Opacity="0.7" />
-                    <StackPanel
-                        Orientation="Horizontal"
-                        Spacing="10"
-                        Margin="0,6,0,0"
-                        Visibility="{x:Bind ViewModel.IsGoogleAuthenticated, Mode=OneWay, Converter={StaticResource BoolToVis}}">
-                        <Button
-                            Content="Sincronizar ahora"
-                            Click="SyncNowButton_Click" />
-                        <ProgressRing IsActive="{x:Bind ViewModel.IsSyncing, Mode=OneWay}" Width="18" Height="18" />
-                        <TextBlock Text="{x:Bind ViewModel.SyncStatusText, Mode=OneWay}" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.8" />
-                    </StackPanel>
-                </StackPanel>
-                <controls:ProfileCornerControl Grid.Column="1" VerticalAlignment="Top" />
-            </Grid>
-
-            <StackPanel Orientation="Horizontal" Spacing="16">
-                <Border Padding="20" CornerRadius="12" MinWidth="220" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Tiempo total de lectura" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.7" />
-                        <TextBlock Text="{x:Bind ViewModel.TotalTimeText, Mode=OneWay}" Style="{ThemeResource TitleTextBlockStyle}" />
-                    </StackPanel>
-                </Border>
-                <Border Padding="20" CornerRadius="12" MinWidth="220" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="Sesiones registradas" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.7" />
-                        <TextBlock Text="{x:Bind ViewModel.TotalSessionsText, Mode=OneWay}" Style="{ThemeResource TitleTextBlockStyle}" />
-                    </StackPanel>
-                </Border>
+        <StackPanel Spacing="18" MaxWidth="860" HorizontalAlignment="Left">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Estadísticas" Style="{ThemeResource TitleLargeTextBlockStyle}" />
             </StackPanel>
 
-            <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVis}}">
-                <TextBlock Text="Todavía no hay tiempo de lectura registrado en este perfil. Abrí un tomo para comenzar." Opacity="0.75" TextWrapping="Wrap" />
-            </Border>
+            <!-- Selector Día / Semana / Todo -->
+            <ComboBox
+                Header="Intervalo"
+                Width="220"
+                SelectedIndex="{x:Bind ViewModel.SelectedRangeIndex, Mode=TwoWay}">
+                <ComboBoxItem Content="Día" />
+                <ComboBoxItem Content="Semana" />
+                <ComboBoxItem Content="Todo" />
+            </ComboBox>
 
-            <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="Por carpeta / colección" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.CollectionStats, Mode=OneWay}">
+            <!-- Tarjeta principal estilo Tiempo en pantalla -->
+            <Border
+                Padding="22"
+                CornerRadius="16"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1">
+                <StackPanel Spacing="16">
+                    <StackPanel Spacing="2">
+                        <TextBlock Text="{x:Bind ViewModel.HeaderMetricLabel, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.7" />
+                        <TextBlock Text="{x:Bind ViewModel.HeaderMetricValue, Mode=OneWay}" FontSize="34" FontWeight="Bold" />
+                    </StackPanel>
+
+                    <ItemsControl ItemsSource="{x:Bind ViewModel.ChartBars, Mode=OneWay}" Height="164">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Bottom" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:StatRowDisplay">
-                                <Grid Padding="0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{x:Bind Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                        <TextBlock Text="{x:Bind Subtitle}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.7" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{x:Bind DurationText}" VerticalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                </Grid>
+                            <DataTemplate x:DataType="vm:StatBarBucket">
+                                <StackPanel VerticalAlignment="Bottom" Spacing="6" ToolTipService.ToolTip="{x:Bind Tooltip}" Width="24">
+                                    <Border
+                                        Height="{x:Bind BarHeight}"
+                                        CornerRadius="5"
+                                        Background="#FF2F8BFF"
+                                        Opacity="{x:Bind BarOpacity}" />
+                                    <TextBlock
+                                        Text="{x:Bind Label}"
+                                        FontSize="11"
+                                        Opacity="0.65"
+                                        HorizontalAlignment="Center" />
+                                </StackPanel>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
+
+                    <Border Height="1" Background="{ThemeResource CardStrokeColorDefaultBrush}" />
+
+                    <Grid>
+                        <TextBlock Text="Tiempo de lectura total" Opacity="0.85" />
+                        <TextBlock Text="{x:Bind ViewModel.TotalTimeText, Mode=OneWay}" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                    </Grid>
                 </StackPanel>
             </Border>
 
-            <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="Por manga / serie" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.SeriesStats, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:StatRowDisplay">
-                                <Grid Padding="0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{x:Bind Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                        <TextBlock Text="{x:Bind Subtitle}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.7" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{x:Bind DurationText}" VerticalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
+            <!-- Lista agrupada por tomo (hover alineado exactamente con la tarjeta) -->
+            <TextBlock Text="Más leídos" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,6,0,0" />
+
+            <Border
+                Padding="20"
+                CornerRadius="12"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                Visibility="{x:Bind ViewModel.IsEmpty, Mode=OneWay, Converter={StaticResource BoolToVis}}">
+                <TextBlock Text="No hay tiempo de lectura registrado en este período." Opacity="0.75" />
             </Border>
 
-            <Border Padding="20" CornerRadius="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
-                <StackPanel Spacing="10">
-                    <TextBlock Text="Historial reciente" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                    <ItemsControl ItemsSource="{x:Bind ViewModel.RecentHistory, Mode=OneWay}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="vm:StatRowDisplay">
-                                <Grid Padding="0,6">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <StackPanel>
-                                        <TextBlock Text="{x:Bind Title}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                        <TextBlock Text="{x:Bind Subtitle}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.7" />
-                                    </StackPanel>
-                                    <TextBlock Grid.Column="1" Text="{x:Bind DurationText}" VerticalAlignment="Center" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                                </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Border>
+            <ListView
+                ItemsSource="{x:Bind ViewModel.VolumeStats, Mode=OneWay}"
+                SelectionMode="None"
+                IsItemClickEnabled="True"
+                ItemClick="VolumeStat_ItemClick">
+                <ListView.ItemContainerStyle>
+                    <Style TargetType="ListViewItem">
+                        <Setter Property="Margin" Value="0,0,0,8" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Background" Value="Transparent" />
+                        <Setter Property="CornerRadius" Value="12" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="VerticalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListViewItem">
+                                    <Grid x:Name="Root" CornerRadius="12" Background="Transparent">
+                                        <VisualStateManager.VisualStateGroups>
+                                            <VisualStateGroup x:Name="CommonStates">
+                                                <VisualState x:Name="Normal" />
+                                                <VisualState x:Name="PointerOver">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HoverOverlay" Storyboard.TargetProperty="Opacity">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="1" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                                <VisualState x:Name="Pressed">
+                                                    <Storyboard>
+                                                        <ObjectAnimationUsingKeyFrames Storyboard.TargetName="HoverOverlay" Storyboard.TargetProperty="Opacity">
+                                                            <DiscreteObjectKeyFrame KeyTime="0" Value="0.65" />
+                                                        </ObjectAnimationUsingKeyFrames>
+                                                    </Storyboard>
+                                                </VisualState>
+                                            </VisualStateGroup>
+                                        </VisualStateManager.VisualStateGroups>
+                                        <ContentPresenter
+                                            Content="{TemplateBinding Content}"
+                                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                                            HorizontalAlignment="Stretch"
+                                            VerticalAlignment="Stretch" />
+                                        <Border
+                                            x:Name="HoverOverlay"
+                                            CornerRadius="12"
+                                            Background="{ThemeResource SubtleFillColorSecondaryBrush}"
+                                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                            BorderThickness="1"
+                                            Opacity="0"
+                                            IsHitTestVisible="False" />
+                                    </Grid>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ListView.ItemContainerStyle>
+                <ListView.ItemTemplate>
+                    <DataTemplate x:DataType="vm:StatVolumeAggregate">
+                        <Border
+                            Padding="16,12"
+                            CornerRadius="12"
+                            Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="1">
+                            <Grid ColumnSpacing="14">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="6">
+                                    <TextBlock Style="{ThemeResource BodyStrongTextBlockStyle}">
+                                        <Run Text="{x:Bind SeriesTitle}" />
+                                        <Run Text=" · " />
+                                        <Run Text="{x:Bind VolumeLabel}" />
+                                    </TextBlock>
+                                    <ProgressBar Minimum="0" Maximum="100" Value="{x:Bind RelativePercent}" Foreground="#FF2F8BFF" />
+                                </StackPanel>
+                                <TextBlock
+                                    Grid.Column="1"
+                                    Text="{x:Bind DurationText}"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    Opacity="0.85" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ListView.ItemTemplate>
+            </ListView>
         </StackPanel>
     </ScrollViewer>
 </Page>
