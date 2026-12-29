@@ -49,8 +49,13 @@ if ($PublishRelease) {
     $NotesText = if ([string]::IsNullOrWhiteSpace($ReleaseNotes)) { "MangaReader $Tag" } else { $ReleaseNotes }
 
     Write-Host "=== Subiendo $Tag a GitHub Releases ===" -ForegroundColor Cyan
-    & gh release view $Tag *> $null
-    if ($LASTEXITCODE -eq 0) {
+    $prevErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    & gh release view $Tag 1>$null 2>$null
+    $releaseExists = ($LASTEXITCODE -eq 0)
+    $ErrorActionPreference = $prevErrorAction
+
+    if ($releaseExists) {
         & gh release upload $Tag $OutputFile --clobber
         if (-not [string]::IsNullOrWhiteSpace($ReleaseNotes)) {
             & gh release edit $Tag --title "MangaReader $Tag" --notes $NotesText
