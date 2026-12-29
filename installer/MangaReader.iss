@@ -4,7 +4,7 @@
 
 #define MyAppName "MangaReader"
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.4"
+  #define MyAppVersion "1.0.5"
 #endif
 #define MyAppPublisher "Erick Benavides"
 #define MyAppURL "https://github.com/snowball7311/MangaReaderDesktop"

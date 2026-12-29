@@ -94,7 +94,7 @@ public sealed class ReadingStatsRepository : IReadingStatsRepository
     }
 
     public async Task<ReadingStatsSummary> GetStatsSummaryAsync(
-        int historyLimit = 50,
+        int historyLimit = 100_000,
         CancellationToken cancellationToken = default)
     {
         await using var conn = await _factoryProvider().OpenConnectionAsync(cancellationToken).ConfigureAwait(false);

@@ -399,11 +399,17 @@ public sealed class GoogleDriveSyncCoordinator
             }
         }
 
+        var starredService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<StarredPagesService>(App.Current.Services);
+        payload.StarredPages = starredService.LoadAll();
+
         return payload;
     }
 
     private async Task ApplyMergedSnapshotAsync(SyncPayloadV1 merged, CancellationToken ct)
     {
+        var starredService = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions.GetRequiredService<StarredPagesService>(App.Current.Services);
+        starredService.SaveAll(merged.StarredPages);
+
         await using var conn = await _connectionAccessor.CurrentFactory.OpenConnectionAsync(ct).ConfigureAwait(false);
         await using var tx = (SqliteTransaction)await conn.BeginTransactionAsync(ct).ConfigureAwait(false);
 

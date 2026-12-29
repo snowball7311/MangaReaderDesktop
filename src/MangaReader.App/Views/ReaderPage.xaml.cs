@@ -110,7 +110,29 @@ public sealed partial class ReaderPage : Page
         }
 
         await App.Current.Services.GetRequiredService<ReadingActivityMonitor>().StartAsync(volumeId);
+        ViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        ViewModel.PropertyChanged += OnViewModelPropertyChanged;
+        UpdateStarIcon();
         PlayLoadingCoverExit();
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is nameof(ReaderViewModel.CurrentSpreadIndex) or nameof(ReaderViewModel.PageIndicatorText))
+        {
+            UpdateStarIcon();
+        }
+    }
+
+    private void UpdateStarIcon()
+    {
+        var vol = ViewModel.CurrentVolume;
+        if (vol is null || StarPageIcon is null) return;
+        bool starred = App.Current.Services.GetRequiredService<StarredPagesService>().IsStarred(vol, ViewModel.CurrentPageIndex);
+        StarPageIcon.Glyph = starred ? "\uE735" : "\uE734";
+        StarPageIcon.Foreground = starred
+            ? new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.ColorHelper.FromArgb(255, 255, 193, 7))
+            : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.White);
     }
 
     private void PlayLoadingCoverEnter()
@@ -441,6 +463,16 @@ public sealed partial class ReaderPage : Page
         sb.Children.Add(fade);
 
         sb.Begin();
+    }
+
+    private void ToggleStarPage_Click(object sender, RoutedEventArgs e)
+    {
+        var vol = ViewModel.CurrentVolume;
+        if (vol is null) return;
+        var starredService = App.Current.Services.GetRequiredService<StarredPagesService>();
+        starredService.Toggle(vol, ViewModel.CurrentSeriesTitle, ViewModel.CurrentPageIndex, Environment.MachineName);
+        App.Current.Services.GetRequiredService<GoogleDriveSyncCoordinator>().MarkPendingSync();
+        UpdateStarIcon();
     }
 
     private async void ToggleDirection_Click(object sender, RoutedEventArgs e)

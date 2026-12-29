@@ -94,6 +94,17 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    public void NavigateToStarredPages()
+    {
+        RootNav.IsPaneVisible = true;
+        RootNav.SelectedItem = null;
+        _lastLibraryPageType = typeof(StarredPagesPage);
+        if (ContentFrame.CurrentSourcePageType != typeof(StarredPagesPage))
+        {
+            ContentFrame.Navigate(typeof(StarredPagesPage));
+        }
+    }
+
     public void NavigateToAccountSettings()
     {
         RootNav.IsPaneVisible = true;

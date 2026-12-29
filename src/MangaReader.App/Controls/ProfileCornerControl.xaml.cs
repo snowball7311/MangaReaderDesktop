@@ -87,6 +87,11 @@ public sealed partial class ProfileCornerControl : UserControl
         (App.Current.MainWindowInstance as MainWindow)?.NavigateToStats();
     }
 
+    private void OpenStarredPages_Click(object sender, RoutedEventArgs e)
+    {
+        (App.Current.MainWindowInstance as MainWindow)?.NavigateToStarredPages();
+    }
+
     private void OpenAccountSettings_Click(object sender, RoutedEventArgs e)
     {
         (App.Current.MainWindowInstance as MainWindow)?.NavigateToAccountSettings();

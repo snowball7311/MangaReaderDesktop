@@ -21,10 +21,43 @@
                 Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                 BorderThickness="1">
-                <StackPanel Spacing="12">
-                    <TextBlock Text="Cuenta y perfil" Style="{ThemeResource SubtitleTextBlockStyle}" />
-                    <TextBlock Text="{x:Bind ViewModel.ProviderStatusText, Mode=OneWay}" Style="{ThemeResource BodyStrongTextBlockStyle}" />
-                    <TextBlock Text="{x:Bind ViewModel.ProfileEmail, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.75" />
+                <StackPanel Spacing="16">
+                    <!-- Cabecera estilo iOS: avatar circular a la izquierda, Nombre / Cuenta / Mail / Cerrar sesión a la derecha -->
+                    <Grid ColumnSpacing="24">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border
+                            Grid.Column="0"
+                            Width="84"
+                            Height="84"
+                            CornerRadius="42"
+                            Background="{ThemeResource AccentFillColorDefaultBrush}"
+                            BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                            BorderThickness="2"
+                            VerticalAlignment="Center">
+                            <FontIcon Glyph="&#xE77B;" FontSize="36" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+                            <TextBlock Text="{x:Bind ViewModel.ProfileDisplayName, Mode=OneWay}" FontSize="22" FontWeight="SemiBold" />
+                            <TextBlock Text="{x:Bind ViewModel.ProviderStatusText, Mode=OneWay}" Style="{ThemeResource BodyTextBlockStyle}" Opacity="0.8" />
+                            <TextBlock Text="{x:Bind ViewModel.ProfileEmail, Mode=OneWay}" Style="{ThemeResource CaptionTextBlockStyle}" Opacity="0.7" />
+                            <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,6,0,0">
+                                <Button
+                                    Content="Iniciar sesión con Google"
+                                    Style="{ThemeResource AccentButtonStyle}"
+                                    Visibility="{x:Bind ViewModel.IsAuthenticated, Mode=OneWay, Converter={StaticResource InverseBoolToVis}}"
+                                    Click="SignInGoogleButton_Click" />
+                                <Button
+                                    Content="Cerrar sesión"
+                                    Visibility="{x:Bind ViewModel.IsAuthenticated, Mode=OneWay, Converter={StaticResource BoolToVis}}"
+                                    Click="SignOutButton_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
 
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <TextBox
@@ -34,15 +67,6 @@
                             Text="{x:Bind ViewModel.ProfileDisplayName, Mode=TwoWay}" />
                         <Button Content="Guardar nombre" VerticalAlignment="Bottom" Click="SaveProfileNameButton_Click" />
                     </StackPanel>
-
-                    <StackPanel Orientation="Horizontal" Spacing="10" Visibility="{x:Bind ViewModel.IsAuthenticated, Mode=OneWay, Converter={StaticResource InverseBoolToVis}}">
-                        <Button Content="Iniciar sesión con Google" Style="{ThemeResource AccentButtonStyle}" Click="SignInGoogleButton_Click" />
-                    </StackPanel>
-
-                    <Button
-                        Content="Cerrar sesión y volver a invitado"
-                        Visibility="{x:Bind ViewModel.IsAuthenticated, Mode=OneWay, Converter={StaticResource BoolToVis}}"
-                        Click="SignOutButton_Click" />
 
                     <ProgressRing IsActive="{x:Bind ViewModel.IsAuthBusy, Mode=OneWay}" Width="22" Height="22" HorizontalAlignment="Left" />
                     <TextBlock Text="{x:Bind ViewModel.AuthMessage, Mode=OneWay}" Style="{ThemeResource BodyTextBlockStyle}" TextWrapping="Wrap" Opacity="0.9" />

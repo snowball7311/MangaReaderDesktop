@@ -64,6 +64,7 @@ public partial class App : Application
         services.AddSingleton<IReadingStatsRepository>(sp => new ReadingStatsRepository(sp.GetRequiredService<ProfileConnectionAccessor>()));
 
         services.AddSingleton<ProfileContext>();
+        services.AddSingleton<StarredPagesService>();
         services.AddSingleton<GoogleDriveSyncCoordinator>();
         services.AddSingleton<ReadingActivityMonitor>();
         services.AddSingleton<IDocumentReaderFactory, DocumentReaderFactory>();

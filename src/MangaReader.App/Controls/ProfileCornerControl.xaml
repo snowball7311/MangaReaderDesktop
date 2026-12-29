@@ -23,6 +23,11 @@
                         <SymbolIcon Symbol="AllApps" />
                     </MenuFlyoutItem.Icon>
                 </MenuFlyoutItem>
+                <MenuFlyoutItem Text="Páginas destacadas" Click="OpenStarredPages_Click">
+                    <MenuFlyoutItem.Icon>
+                        <SymbolIcon Symbol="Favorite" />
+                    </MenuFlyoutItem.Icon>
+                </MenuFlyoutItem>
                 <MenuFlyoutItem Text="Configuración de la cuenta" Click="OpenAccountSettings_Click">
                     <MenuFlyoutItem.Icon>
                         <SymbolIcon Symbol="Setting" />

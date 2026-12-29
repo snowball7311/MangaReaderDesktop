@@ -9,6 +9,22 @@ using MangaReader.Core.Sync;
 namespace MangaReader.Auth.Sync;
 
 // Contrato plano v1 compartido con MangaReaderIOS (mangareader_sync_v1.json).
+public sealed class SyncStarredPageDto
+{
+    public string Id { get; set; } = string.Empty;
+    public string VolumeId { get; set; } = string.Empty;
+    public string FileHash { get; set; } = string.Empty;
+    public string? ContentHash { get; set; }
+    public string SeriesTitle { get; set; } = string.Empty;
+    public string? VolumeLabel { get; set; }
+    public int PageIndex { get; set; }
+    public DateTimeOffset CreatedAtUtc { get; set; }
+    public DateTimeOffset UpdatedAtUtc { get; set; }
+    public DateTimeOffset? DeletedAtUtc { get; set; }
+    public string LastModifiedByDeviceId { get; set; } = string.Empty;
+    public long SyncVersion { get; set; } = 1;
+}
+
 public sealed class SyncPayloadV1
 {
     public int SchemaVersion { get; set; } = 1;
@@ -19,6 +35,7 @@ public sealed class SyncPayloadV1
     public List<SyncVolumeDto> Volumes { get; set; } = [];
     public List<SyncReadingProgressDto> Progress { get; set; } = [];
     public List<SyncReadingSessionDto> Sessions { get; set; } = [];
+    public List<SyncStarredPageDto> StarredPages { get; set; } = [];
 }
 
 public sealed class SyncCollectionDto
@@ -147,8 +164,24 @@ public static class SyncContractMapper
             Series = MergeById(local.Series, remote.Series, s => s.Id, s => s.UpdatedAtUtc),
             Volumes = MergeVolumes(local.Volumes, remote.Volumes),
             Progress = MergeProgress(local.Progress, remote.Progress, progressStrategy),
-            Sessions = MergeSessions(local.Sessions, remote.Sessions)
+            Sessions = MergeSessions(local.Sessions, remote.Sessions),
+            StarredPages = MergeStarredPages(local.StarredPages, remote.StarredPages)
         };
+    }
+
+    private static List<SyncStarredPageDto> MergeStarredPages(
+        IEnumerable<SyncStarredPageDto> local,
+        IEnumerable<SyncStarredPageDto> remote)
+    {
+        static string Key(SyncStarredPageDto sp)
+        {
+            string volKey = !string.IsNullOrWhiteSpace(sp.ContentHash)
+                ? $"c:{sp.ContentHash.ToLowerInvariant()}"
+                : (!string.IsNullOrWhiteSpace(sp.FileHash) ? $"f:{sp.FileHash.ToLowerInvariant()}" : $"id:{sp.VolumeId.ToLowerInvariant()}");
+            return $"{volKey}#p{sp.PageIndex}";
+        }
+
+        return MergeById(local, remote, Key, sp => sp.UpdatedAtUtc);
     }
 
     private static List<T> MergeById<T>(

@@ -110,6 +110,12 @@ public sealed partial class ReaderViewModel : ObservableObject, IAsyncDisposable
     public bool CanGoBack => CurrentSpreadIndex > 0;
     public bool CanGoForward => CurrentSpreadIndex < _spreads.Count - 1;
     public Guid? CurrentVolumeId => _currentVolume?.Id;
+    public Volume? CurrentVolume => _currentVolume;
+    public string CurrentSeriesTitle => HeaderTitle;
+    public int CurrentPageIndex =>
+        CurrentSpreadIndex >= 0 && CurrentSpreadIndex < _spreads.Count
+            ? _spreads[CurrentSpreadIndex].PrimaryPageIndex
+            : 0;
     public string? ErrorMessage { get; private set; }
 
     public void SetError(string message) => ErrorMessage = message;
