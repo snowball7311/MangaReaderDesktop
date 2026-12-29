@@ -72,7 +72,7 @@ public sealed partial class StarredPagesPage : Page
     {
         if (e.ClickedItem is StarredPageRow row && row.LocalVolumeId is Guid volId)
         {
-            (App.Current.MainWindowInstance as MainWindow)?.OpenReader(volId, row.CoverPath);
+            (App.Current.MainWindowInstance as MainWindow)?.OpenVolume(volId, row.CoverPath);
         }
     }
 

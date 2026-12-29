@@ -229,6 +229,8 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    public void OpenVolume(Guid volumeId, string? coverPath) => OnVolumeOpenRequested(volumeId, coverPath);
+
     private void OnVolumeOpenRequested(Guid volumeId, string? coverPath)
     {
         RootNav.IsPaneVisible = false;
