@@ -1,7 +1,9 @@
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.4",
     [string]$Configuration = "Release",
-    [string]$Runtime = "win-x64"
+    [string]$Runtime = "win-x64",
+    [switch]$PublishRelease,
+    [string]$ReleaseNotes = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -36,4 +38,30 @@ if ($LASTEXITCODE -ne 0) {
 
 $OutputFile = Join-Path $RepoRoot "dist\installer\MangaReader-Setup-$Version-$Runtime.exe"
 Write-Host "Instalador generado en: $OutputFile" -ForegroundColor Green
-Write-Host "Subí este .exe a una Release en GitHub con el tag v$Version para que el actualizador automático lo detecte." -ForegroundColor Yellow
+
+if ($PublishRelease) {
+    $gh = Get-Command gh -ErrorAction SilentlyContinue
+    if (-not $gh) {
+        throw "No se encontró GitHub CLI (gh). Instalalo con: winget install --id GitHub.cli y luego ejecutá: gh auth login"
+    }
+
+    $Tag = "v$Version"
+    $NotesText = if ([string]::IsNullOrWhiteSpace($ReleaseNotes)) { "MangaReader $Tag" } else { $ReleaseNotes }
+
+    Write-Host "=== Subiendo $Tag a GitHub Releases ===" -ForegroundColor Cyan
+    & gh release view $Tag *> $null
+    if ($LASTEXITCODE -eq 0) {
+        & gh release upload $Tag $OutputFile --clobber
+        if (-not [string]::IsNullOrWhiteSpace($ReleaseNotes)) {
+            & gh release edit $Tag --title "MangaReader $Tag" --notes $NotesText
+        }
+    } else {
+        & gh release create $Tag $OutputFile --title "MangaReader $Tag" --notes $NotesText
+    }
+    if ($LASTEXITCODE -ne 0) {
+        throw "Falló la publicación en GitHub Releases ($Tag)."
+    }
+    Write-Host "Release $Tag publicada en GitHub." -ForegroundColor Green
+} else {
+    Write-Host "Subí este .exe a una Release en GitHub con el tag v$Version para que el actualizador automático lo detecte." -ForegroundColor Yellow
+}
